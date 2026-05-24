@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPL Scout AI — V2 Copilot Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        mi: { 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' },
+                        rr: { 400: '#f472b6', 500: '#e84393', 600: '#db2777' },
+                        space: { 900: '#060b19', 800: '#0a1128', 700: '#111827' }
+                    },
+                    boxShadow: {
+                        'neon-mi': '0 0 20px rgba(59, 130, 246, 0.4)',
+                        'neon-rr': '0 0 20px rgba(232, 67, 147, 0.4)',
+                        'glow': '0 0 15px rgba(255, 255, 255, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { background-color: #060b19; background-image: radial-gradient(circle at 50% -20%, #1e3a8a 0%, transparent 40%), radial-gradient(circle at 100% 50%, rgba(232, 67, 147, 0.1) 0%, transparent 40%); background-attachment: fixed; }
+        
+        /* Glassmorphism Panel Class */
+        .glass-panel {
+            @apply bg-space-800/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-glow overflow-hidden transition-all duration-300;
+        }
+        .glass-panel:hover {
+            @apply border-white/20 shadow-neon-mi;
+        }
+
+        /* SVG Animations */
+        .pulse-dot { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(59,130,246,0.5); }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen overflow-x-hidden selection:bg-mi-500 selection:text-white">
+
+    <!-- Top Navigation -->
+    <nav class="sticky top-0 z-50 bg-space-900/80 backdrop-blur-md border-b border-white/10 py-3 px-6 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-mi-600 to-mi-400 flex items-center justify-center shadow-neon-mi">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-white"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-black text-xl leading-none tracking-tight text-white">IPL SCOUT <span class="text-transparent bg-clip-text bg-gradient-to-r from-mi-400 to-cyan-300">AI</span></span>
+                <span class="text-[10px] uppercase font-bold tracking-widest text-slate-400">V2 Copilot Engine</span>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 bg-red-500/10 border border-red-500/30 text-red-500 px-3 py-1.5 rounded-full text-xs font-bold tracking-wider">
+                <div class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></div>
+                LIVE FEED
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Center Column (Live Match & Copilot) -->
+        <div class="lg:col-span-8 flex flex-col gap-6">
+            
+            <!-- Match Header -->
+            <div class="glass-panel p-6 relative overflow-hidden group">
+                <div class="absolute inset-0 bg-gradient-to-r from-mi-600/10 via-transparent to-rr-600/10 opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                
+                <div class="relative flex justify-between items-center">
+                    <!-- MI -->
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#1a3a6e] to-mi-500 shadow-neon-mi flex items-center justify-center font-black text-2xl text-white">MI</div>
+                        <div>
+                            <div class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Chasing 186</div>
+                            <div class="text-4xl font-black text-white tracking-tighter" id="scoreTarget"><span id="v2Score">0/0</span></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status -->
+                    <div class="flex flex-col items-center">
+                        <div class="text-3xl font-mono font-bold text-mi-400" id="v2Over">0.0</div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">Overs</div>
+                    </div>
+                    
+                    <!-- RR -->
+                    <div class="flex items-center gap-4 text-right">
+                        <div>
+                            <div class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Rajasthan Royals</div>
+                            <div class="text-2xl font-bold text-slate-300 tracking-tighter">185/6</div>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c2185b] to-rr-500 shadow-neon-rr flex items-center justify-center font-black text-2xl text-white">RR</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Copilot Feed -->
+            <div class="glass-panel flex flex-col h-[500px]">
+                <div class="px-6 py-4 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+                    <div class="flex items-center gap-2">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-mi-400"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                        <h2 class="font-bold text-lg">AI Commentary Feed</h2>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-1 rounded-md bg-mi-500/20 text-mi-400 text-xs font-bold border border-mi-500/30">Harsha</button>
+                        <button class="px-3 py-1 rounded-md bg-slate-800 text-slate-400 text-xs font-bold border border-white/10 hover:text-white">Twitter</button>
+                    </div>
+                </div>
+                
+                <div class="flex-grow p-6 overflow-y-auto flex flex-col gap-4" id="v2CommentaryFeed">
+                    <div class="text-center text-slate-500 mt-10 italic">Waiting for connection to backend...</div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Right Column (Analytics) -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- Strategy Advisor -->
+            <div class="glass-panel p-5">
+                <div class="flex items-center gap-2 mb-4 text-cyan-400">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                    <h2 class="font-bold text-lg uppercase tracking-wide">Strategy Advisor</h2>
+                </div>
+                <div class="space-y-3" id="v2StrategyFeed">
+                    <div class="bg-white/5 rounded-lg p-3 text-sm border-l-2 border-slate-600 text-slate-400">Match hasn't started yet. AI is analyzing conditions.</div>
+                </div>
+            </div>
+
+            <!-- Sentiment Radar -->
+            <div class="glass-panel p-5">
+                <div class="flex items-center gap-2 mb-4 text-rr-400">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    <h2 class="font-bold text-lg uppercase tracking-wide">Fan Sentiment</h2>
+                </div>
+                
+                <div class="flex flex-col items-center justify-center py-6 relative">
+                    <div class="text-5xl font-black font-mono text-white mb-2" id="v2SentimentScore">--</div>
+                    <div class="text-xs font-bold uppercase tracking-widest text-slate-500">Out of 10</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="app_v2.js"></script>
+</body>
+</html>

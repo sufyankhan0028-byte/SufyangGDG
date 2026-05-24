@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPL Win Probability Recharts</title>
+    <!-- React & Recharts via CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script crossorigin src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --blue-mi: #3b82f6;
+            --pink-rr: #e84393;
+            --text-main: #f8fafc;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .chart-container {
+            background-color: var(--bg-card);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            width: 100%;
+            max-width: 800px;
+            position: relative;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .header h2 {
+            margin: 0;
+            font-size: 1.4rem;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            background-color: #334155;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background-color: #475569;
+        }
+        .live-badge {
+            background-color: #ef4444;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .dot.mi { background-color: var(--blue-mi); }
+        .dot.rr { background-color: var(--pink-rr); }
+
+        #chart-root {
+            height: 350px;
+            width: 100%;
+        }
+
+        .alert-box {
+            margin-top: 15px;
+            padding: 10px 15px;
+            background-color: rgba(59, 130, 246, 0.1);
+            border-left: 4px solid var(--blue-mi);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            min-height: 22px;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="chart-container">
+    <div class="header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="live-badge">LIVE</div>
+            <h2>Win Probability Predictor</h2>
+        </div>
+        <div class="controls">
+            <button onclick="startSimulation()">Start Play</button>
+            <button onclick="resetSimulation()">Reset</button>
+        </div>
+    </div>
+
+    <div class="legend">
+        <span><div class="dot mi"></div> Mumbai Indians</span>
+        <span><div class="dot rr"></div> Rajasthan Royals</span>
+    </div>
+
+    <div id="chart-root"></div>
+
+    <div class="alert-box" id="explanationText">Waiting for match to begin...</div>
+</div>
+
+<script type="text/babel">
+    const { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } = window.Recharts;
+    const { useState, useEffect } = React;
+
+    const INITIAL_DATA = [{ over: '0', mi: 50, rr: 50 }];
+
+    const MATCH_SCRIPT = [
+        { over: '1', mi: 45, rr: 55, text: "RR gets an early breakthrough! Ishan Kishan departs." },
+        { over: '2', mi: 48, rr: 52, text: "Steady rebuilding by Rohit and SKY." },
+        { over: '3', mi: 42, rr: 58, text: "Boult bowls a tight over. Pressure building." },
+        { over: '4', mi: 55, rr: 45, text: "BOOM! SKY hits consecutive boundaries!" },
+        { over: '5', mi: 62, rr: 38, text: "MI probability jumps to 62% after a massive 20-run over!" },
+        { over: '6', mi: 45, rr: 55, text: "WICKET! Chahal strikes! Huge momentum shift." },
+        { over: '7', mi: 40, rr: 60, text: "RR dominating the middle overs." },
+        { over: '8', mi: 35, rr: 65, text: "Required run rate climbs past 12. MI struggling." },
+        { over: '9', mi: 50, rr: 50, text: "Tim David connects! Two massive sixes bring it back to 50/50." },
+        { over: '10', mi: 65, rr: 35, text: "MI takes control! 15 runs off the over." },
+        { over: '11', mi: 80, rr: 20, text: "Absolute carnage! MI need just 20 from 18 balls." },
+        { over: '12', mi: 95, rr: 5, text: "Match is virtually done. MI coasting to victory." }
+    ];
+
+    const CustomTooltip = ({ active, payload, label }) => {
+        if (active && payload && payload.length) {
+            return (
+                <div style={{ backgroundColor: '#111827', border: '1px solid rgba(255,255,255,0.1)', padding: '10px', borderRadius: '8px' }}>
+                    <p style={{ margin: 0, color: '#94a3b8' }}>Over: {label}</p>
+                    <p style={{ margin: '4px 0 0', color: '#3b82f6', fontWeight: 'bold' }}>MI: {payload[0].value}%</p>
+                    <p style={{ margin: '4px 0 0', color: '#e84393', fontWeight: 'bold' }}>RR: {payload[1].value}%</p>
+                </div>
+            );
+        }
+        return null;
+    };
+
+    function WinProbChart() {
+        const [data, setData] = useState(INITIAL_DATA);
+        const [isPlaying, setIsPlaying] = useState(false);
+        const [index, setIndex] = useState(0);
+
+        useEffect(() => {
+            // Expose controls to global window for basic HTML buttons
+            window.startSimulation = () => setIsPlaying(true);
+            window.resetSimulation = () => {
+                setIsPlaying(false);
+                setIndex(0);
+                setData(INITIAL_DATA);
+                document.getElementById('explanationText').innerText = "Waiting for match to begin...";
+            };
+        }, []);
+
+        useEffect(() => {
+            let interval;
+            if (isPlaying && index < MATCH_SCRIPT.length) {
+                interval = setInterval(() => {
+                    const step = MATCH_SCRIPT[index];
+                    setData(prev => [...prev, { over: step.over, mi: step.mi, rr: step.rr }]);
+                    document.getElementById('explanationText').innerText = step.text;
+                    setIndex(prev => prev + 1);
+                }, 2000); // Animate every 2 seconds
+            } else if (index >= MATCH_SCRIPT.length) {
+                setIsPlaying(false);
+            }
+            return () => clearInterval(interval);
+        }, [isPlaying, index]);
+
+        return (
+            <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <defs>
+                        <linearGradient id="colorMi" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                        </linearGradient>
+                        <linearGradient id="colorRr" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#e84393" stopOpacity={0.8}/>
+                            <stop offset="95%" stopColor="#e84393" stopOpacity={0.1}/>
+                        </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                    <XAxis dataKey="over" stroke="rgba(255,255,255,0.3)" />
+                    <YAxis domain={[0, 100]} stroke="rgba(255,255,255,0.3)" />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Area type="monotone" dataKey="mi" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorMi)" animationDuration={500} />
+                    <Area type="monotone" dataKey="rr" stroke="#e84393" strokeWidth={3} fillOpacity={1} fill="url(#colorRr)" animationDuration={500} />
+                </AreaChart>
+            </ResponsiveContainer>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('chart-root'));
+    root.render(<WinProbChart />);
+</script>
+
+</body>
+</html>

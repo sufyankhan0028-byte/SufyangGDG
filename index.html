@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPL Scout AI — Cricket Analytics Dashboard</title>
+    <meta name="description" content="AI-powered cricket analytics dashboard with live scores, win probability, strategy insights, and fan sentiment analysis.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- React & Recharts via CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+    <!-- Ambient Background Effects -->
+    <div class="ambient-bg">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <nav id="navbar" class="navbar">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <div class="brand-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+                        <path d="M2 12h20"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">IPL Scout</span>
+                    <span class="brand-ai">AI</span>
+                </div>
+                <div class="live-badge">
+                    <span class="live-dot"></span>
+                    LIVE
+                </div>
+            </div>
+            <div class="nav-links">
+                <a href="#scoreboard" class="nav-link active" data-section="scoreboard">Scoreboard</a>
+                <a href="#commentary" class="nav-link" data-section="commentary">AI Commentary</a>
+                <a href="#probability" class="nav-link" data-section="probability">Win Probability</a>
+                <a href="#strategy" class="nav-link" data-section="strategy">Strategy</a>
+                <a href="#social" class="nav-link" data-section="social">Social</a>
+                <a href="#sentiment" class="nav-link" data-section="sentiment">Sentiment</a>
+            </div>
+            <div class="nav-actions">
+                <button id="refreshBtn" class="icon-btn" title="Refresh Data">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                        <path d="M16 16h5v5"/>
+                    </svg>
+                </button>
+                <div class="match-timer" id="matchTimer">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <span id="timerDisplay">14:32</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Match Header Strip -->
+    <header id="matchHeader" class="match-header">
+        <div class="match-header-content">
+            <div class="team-display team-left">
+                <div class="team-logo" style="background: linear-gradient(135deg, #1a3a6e, #2d5fce);">MI</div>
+                <div class="team-info">
+                    <span class="team-name">Mumbai Indians</span>
+                    <span class="team-score">187<span class="score-sep">/</span><span class="wickets">4</span></span>
+                    <span class="team-overs">(18.2 ov)</span>
+                </div>
+            </div>
+            <div class="match-center">
+                <div class="match-status">2nd Innings</div>
+                <div class="match-target">Target: 203</div>
+                <div class="required-rate">
+                    <span class="rr-label">RRR</span>
+                    <span class="rr-value">9.60</span>
+                </div>
+            </div>
+            <div class="team-display team-right">
+                <div class="team-info" style="text-align: right;">
+                    <span class="team-name">Chennai Super Kings</span>
+                    <span class="team-score">202<span class="score-sep">/</span><span class="wickets">6</span></span>
+                    <span class="team-overs">(20.0 ov)</span>
+                </div>
+                <div class="team-logo" style="background: linear-gradient(135deg, #c4a200, #f5d100);">CSK</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard">
+        <!-- Section 1: Live Scoreboard -->
+        <section id="scoreboard" class="card card-lg">
+            <div class="card-header">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                        <line x1="8" y1="21" x2="16" y2="21"/>
+                        <line x1="12" y1="17" x2="12" y2="21"/>
+                    </svg>
+                    <h2>Live Scoreboard</h2>
+                </div>
+                <div class="card-badge badge-live">
+                    <span class="badge-dot"></span> LIVE
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Batting Card -->
+                <div class="scoreboard-section">
+                    <h3 class="section-subtitle">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                        </svg>
+                        Batting
+                    </h3>
+                    <div class="score-table">
+                        <div class="score-row score-header">
+                            <span class="col-name">Batter</span>
+                            <span class="col-stat">R</span>
+                            <span class="col-stat">B</span>
+                            <span class="col-stat">4s</span>
+                            <span class="col-stat">6s</span>
+                            <span class="col-stat">SR</span>
+                        </div>
+                        <div class="score-row batter-active" id="batter1">
+                            <span class="col-name">
+                                <span class="active-indicator"></span>
+                                Rohit Sharma
+                                <span class="batter-badge">C</span>
+                            </span>
+                            <span class="col-stat highlight-runs">78</span>
+                            <span class="col-stat">42</span>
+                            <span class="col-stat">6</span>
+                            <span class="col-stat highlight-six">4</span>
+                            <span class="col-stat highlight-sr">185.71</span>
+                        </div>
+                        <div class="score-row" id="batter2">
+                            <span class="col-name">
+                                <span class="active-indicator"></span>
+                                Suryakumar Yadav
+                            </span>
+                            <span class="col-stat highlight-runs">52</span>
+                            <span class="col-stat">31</span>
+                            <span class="col-stat">4</span>
+                            <span class="col-stat highlight-six">3</span>
+                            <span class="col-stat highlight-sr">167.74</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bowling Card -->
+                <div class="scoreboard-section">
+                    <h3 class="section-subtitle">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="m4.9 4.9 14.2 14.2"/>
+                        </svg>
+                        Bowling
+                    </h3>
+                    <div class="score-table">
+                        <div class="score-row score-header">
+                            <span class="col-name">Bowler</span>
+                            <span class="col-stat">O</span>
+                            <span class="col-stat">M</span>
+                            <span class="col-stat">R</span>
+                            <span class="col-stat">W</span>
+                            <span class="col-stat">ER</span>
+                        </div>
+                        <div class="score-row bowler-active" id="bowler1">
+                            <span class="col-name">
+                                <span class="active-indicator bowl-indicator"></span>
+                                Ravindra Jadeja
+                            </span>
+                            <span class="col-stat">3.2</span>
+                            <span class="col-stat">0</span>
+                            <span class="col-stat">34</span>
+                            <span class="col-stat highlight-wicket">2</span>
+                            <span class="col-stat">10.20</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Last 6 Balls -->
+                <div class="scoreboard-section">
+                    <h3 class="section-subtitle">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                        This Over
+                    </h3>
+                    <div class="ball-timeline" id="ballTimeline">
+                        <div class="ball ball-dot">0</div>
+                        <div class="ball ball-single">1</div>
+                        <div class="ball ball-four">4</div>
+                        <div class="ball ball-wicket">W</div>
+                        <div class="ball ball-six">6</div>
+                        <div class="ball ball-two">2</div>
+                    </div>
+                </div>
+
+                <!-- Partnership -->
+                <div class="partnership-bar">
+                    <div class="partnership-info">
+                        <span class="partnership-label">Partnership</span>
+                        <span class="partnership-value">67 (38)</span>
+                    </div>
+                    <div class="partnership-track">
+                        <div class="partnership-fill" style="width: 62%">
+                            <div class="partnership-glow"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: AI Commentary Panel -->
+        <section id="commentary" class="card card-md">
+            <div class="card-header">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                        <line x1="12" y1="19" x2="12" y2="22"/>
+                    </svg>
+                    <h2>AI Commentary</h2>
+                </div>
+                <div class="card-badge badge-ai">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8V4H8"/>
+                        <rect width="16" height="12" x="4" y="8" rx="2"/>
+                        <path d="M2 14h2"/>
+                        <path d="M20 14h2"/>
+                        <path d="M15 13v2"/>
+                        <path d="M9 13v2"/>
+                    </svg>
+                    GPT-4 Powered
+                </div>
+            </div>
+            <!-- Persona Toggle Bar -->
+            <div class="persona-toggle-bar" id="personaToggleBar">
+                <button class="persona-btn active" data-persona="harsha" id="personaHarsha">
+                    <span class="persona-icon">🎙️</span>
+                    <span class="persona-label">Harsha Bhogle</span>
+                </button>
+                <button class="persona-btn" data-persona="twitter" id="personaTwitter">
+                    <span class="persona-icon">🐦</span>
+                    <span class="persona-label">Twitter Fan</span>
+                </button>
+                <button class="persona-btn" data-persona="mumbai" id="personaMumbai">
+                    <span class="persona-icon">🚂</span>
+                    <span class="persona-label">Mumbai Local</span>
+                </button>
+            </div>
+            <!-- Persona Description -->
+            <div class="persona-desc" id="personaDesc">
+                <span class="persona-desc-icon">✨</span>
+                <span class="persona-desc-text" id="personaDescText">Poetic • Analytical • Classy — The voice of Indian cricket</span>
+            </div>
+            <div class="card-body">
+                <div class="commentary-feed" id="commentaryFeed">
+                    <div class="commentary-item commentary-highlight">
+                        <div class="commentary-over">18.2</div>
+                        <div class="commentary-content">
+                            <div class="commentary-event event-six">SIX!</div>
+                            <p>Rohit Sharma launches Jadeja over long-on! That's the shot of the match — he picked the length early and absolutely dispatched it. The ball sailed 94 meters into the stands.</p>
+                            <div class="ai-insight">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                                </svg>
+                                <span><strong>AI Insight:</strong> Rohit's scoring rate against spin in the death overs this season is 214.3 — the highest among all batters. Jadeja should consider bowling wider outside off.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="commentary-item">
+                        <div class="commentary-over">18.1</div>
+                        <div class="commentary-content">
+                            <div class="commentary-event event-wicket">WICKET!</div>
+                            <p>Hardik Pandya departs! Caught at deep midwicket trying to heave Jadeja. A crucial breakthrough for CSK. Mumbai now need 22 off 11 balls.</p>
+                            <div class="ai-insight">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                                </svg>
+                                <span><strong>AI Insight:</strong> Pandya's dismissal pattern shows 67% of his outs in death overs come from cross-batted shots against spin. Predictive models flagged this matchup as high-risk.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="commentary-item">
+                        <div class="commentary-over">17.6</div>
+                        <div class="commentary-content">
+                            <div class="commentary-event event-four">FOUR!</div>
+                            <p>Exquisite timing from Suryakumar! Gets on one knee and sweeps Moeen Ali past short fine leg. The fielder had no chance — perfectly placed.</p>
+                            <div class="ai-insight">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                                </svg>
+                                <span><strong>AI Insight:</strong> SKY averages 48.2 against off-spin in the sweep zone. Moving the fine leg to square would have saved this boundary.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="commentary-item">
+                        <div class="commentary-over">17.5</div>
+                        <div class="commentary-content">
+                            <p>Dot ball. Moeen Ali fires one in quickly, Pandya pushed forward defensively. Good pressure ball — MI can't afford too many of these.</p>
+                        </div>
+                    </div>
+                    <div class="commentary-item">
+                        <div class="commentary-over">17.4</div>
+                        <div class="commentary-content">
+                            <p>Single taken to long-off. Pandya rotates strike, smart cricket. SKY back on strike for the final ball of the over.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Win Probability Chart -->
+        <section id="probability" class="card card-md">
+            <div class="card-header">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18"/>
+                        <path d="m19 9-5 5-4-4-3 3"/>
+                    </svg>
+                    <h2>Win Probability</h2>
+                </div>
+                <div class="prob-indicators">
+                    <span class="prob-team prob-mi">MI <strong id="miProb">64%</strong></span>
+                    <span class="prob-team prob-rr">RR <strong id="cskProb">36%</strong></span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="prob-explanation" id="probExplanation">
+                    Match starts. Win probability is closely contested.
+                </div>
+                <div class="chart-container" id="winProbChart" style="height: 300px; width: 100%;">
+                    <div id="recharts-root" style="width: 100%; height: 100%;"></div>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #3b82f6;"></span>
+                        Mumbai Indians
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #e84393;"></span>
+                        Rajasthan Royals
+                    </div>
+                </div>
+                <!-- Key Moments -->
+                <div class="key-moments">
+                    <h3 class="section-subtitle">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                        </svg>
+                        Key Momentum Shifts
+                    </h3>
+                    <div class="moments-list">
+                        <div class="moment-item moment-positive">
+                            <span class="moment-over">6.3</span>
+                            <span class="moment-text">Rohit's 6th-over blitz: 24 runs from the over, MI prob jumped +18%</span>
+                            <span class="moment-shift shift-up">+18%</span>
+                        </div>
+                        <div class="moment-item moment-negative">
+                            <span class="moment-over">12.1</span>
+                            <span class="moment-text">Double wicket maiden by Deepak Chahar, CSK clawed back</span>
+                            <span class="moment-shift shift-down">-22%</span>
+                        </div>
+                        <div class="moment-item moment-positive">
+                            <span class="moment-over">16.4</span>
+                            <span class="moment-text">SKY's 17-run over vs Theekshana shifted momentum back to MI</span>
+                            <span class="moment-shift shift-up">+15%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Strategy Advisor -->
+        <section id="strategy" class="card card-md">
+            <div class="card-header">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    </svg>
+                    <h2>Strategy Advisor</h2>
+                </div>
+                <div class="strategy-toggle" id="strategyToggle">
+                    <button class="strat-btn active" data-team="batting">Batting</button>
+                    <button class="strat-btn" data-team="bowling">Bowling</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Batting Strategy -->
+                <div class="strategy-panel active" id="battingStrategy">
+                    <div class="strategy-summary">
+                        <div class="strat-metric">
+                            <span class="strat-metric-value">16</span>
+                            <span class="strat-metric-label">Runs Needed</span>
+                        </div>
+                        <div class="strat-metric">
+                            <span class="strat-metric-value">10</span>
+                            <span class="strat-metric-label">Balls Left</span>
+                        </div>
+                        <div class="strat-metric">
+                            <span class="strat-metric-value strat-highlight">9.60</span>
+                            <span class="strat-metric-label">Req. Rate</span>
+                        </div>
+                        <div class="strat-metric">
+                            <span class="strat-metric-value">6</span>
+                            <span class="strat-metric-label">Wickets Left</span>
+                        </div>
+                    </div>
+
+                    <div class="ai-recommendation">
+                        <div class="rec-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 16v-4"/>
+                                <path d="M12 8h.01"/>
+                            </svg>
+                            <span>Tactical Recommendations</span>
+                        </div>
+                        <div class="rec-body" id="battingRecBody" style="padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+                            <!-- Animated cards injected by JS -->
+                        </div>
+                    </div>
+
+                    <div class="matchup-grid">
+                        <h3 class="section-subtitle">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m21 21-6-6m6 6v-4.8m0 4.8h-4.8"/>
+                                <path d="M3 16.2V21m0 0h4.8M3 21l6-6"/>
+                                <path d="M21 7.8V3m0 0h-4.8M21 3l-6 6"/>
+                                <path d="M3 7.8V3m0 0h4.8M3 3l6 6"/>
+                            </svg>
+                            Batter vs Bowler Matchups
+                        </h3>
+                        <div class="matchup-cards">
+                            <div class="matchup-card matchup-favorable">
+                                <div class="matchup-header">
+                                    <span class="matchup-batter">Rohit vs Jadeja</span>
+                                    <span class="matchup-verdict verdict-good">Advantage Batter</span>
+                                </div>
+                                <div class="matchup-stats">
+                                    <div class="matchup-stat">
+                                        <span class="stat-label">SR</span>
+                                        <span class="stat-value">178.4</span>
+                                    </div>
+                                    <div class="matchup-stat">
+                                        <span class="stat-label">Dismissals</span>
+                                        <span class="stat-value">2/18 inn</span>
+                                    </div>
+                                    <div class="matchup-stat">
+                                        <span class="stat-label">Avg</span>
+                                        <span class="stat-value">42.3</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="matchup-card matchup-neutral">
+                                <div class="matchup-header">
+                                    <span class="matchup-batter">SKY vs Jadeja</span>
+                                    <span class="matchup-verdict verdict-neutral">Even Contest</span>
+                                </div>
+                                <div class="matchup-stats">
+                                    <div class="matchup-stat">
+                                        <span class="stat-label">SR</span>
+                                        <span class="stat-value">132.1</span>
+                                    </div>
+                                    <div class="matchup-stat">
+                                        <span class="stat-label">Dismissals</span>
+                                        <span class="stat-value">4/14 inn</span>
+                                    </div>
+                                    <div class="matchup-stat">
+                                        <span class="stat-label">Avg</span>
+                                        <span class="stat-value">28.7</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pitch Map -->
+                    <div class="pitch-map-container">
+                        <h3 class="section-subtitle">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <circle cx="12" cy="12" r="6"/>
+                                <circle cx="12" cy="12" r="2"/>
+                            </svg>
+                            Scoring Zones (This Innings)
+                        </h3>
+                        <div class="wagon-wheel" id="wagonWheel">
+                            <canvas id="wagonCanvas" width="280" height="280"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bowling Strategy -->
+                <div class="strategy-panel" id="bowlingStrategy">
+                    <div class="strategy-summary">
+                        <div class="strat-metric">
+                            <span class="strat-metric-value">16</span>
+                            <span class="strat-metric-label">Runs to Defend</span>
+                        </div>
+                        <div class="strat-metric">
+                            <span class="strat-metric-value">10</span>
+                            <span class="strat-metric-label">Balls Left</span>
+                        </div>
+                        <div class="strat-metric">
+                            <span class="strat-metric-value strat-warning">4</span>
+                            <span class="strat-metric-label">Wickets Taken</span>
+                        </div>
+                        <div class="strat-metric">
+                            <span class="strat-metric-value">2</span>
+                            <span class="strat-metric-label">Overs Remaining</span>
+                        </div>
+                    </div>
+                    <div class="ai-recommendation">
+                        <div class="rec-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 16v-4"/>
+                                <path d="M12 8h.01"/>
+                            </svg>
+                            <span>Tactical Recommendations</span>
+                        </div>
+                        <div class="rec-body" id="bowlingRecBody" style="padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+                            <!-- Animated cards injected by JS -->
+                        </div>
+                    </div>
+                    <div class="field-suggestion">
+                        <h3 class="section-subtitle">Suggested Field Placement</h3>
+                        <div class="field-positions">
+                            <span class="field-tag">Deep Point</span>
+                            <span class="field-tag">Long On</span>
+                            <span class="field-tag">Deep Midwicket</span>
+                            <span class="field-tag">Third Man</span>
+                            <span class="field-tag field-tag-new">+ Sweeper Cover</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Social Media Generator -->
+        <section id="social" class="card card-sm">
+            <div class="card-header">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                        <polyline points="16 6 12 2 8 6"/>
+                        <line x1="12" y1="2" x2="12" y2="15"/>
+                    </svg>
+                    <h2>Social Media Generator</h2>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="social-tabs" id="socialTabs">
+                    <button class="social-tab active" data-platform="twitter">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                        X/Twitter
+                    </button>
+                    <button class="social-tab" data-platform="instagram">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                            <circle cx="12" cy="12" r="5"/>
+                            <circle cx="17.5" cy="6.5" r="1.5"/>
+                        </svg>
+                        Instagram
+                    </button>
+                    <button class="social-tab" data-platform="whatsapp">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                        WhatsApp
+                    </button>
+                </div>
+
+                <div class="social-content" id="socialContent">
+                    <!-- Twitter Post -->
+                    <div class="social-post active" data-platform="twitter">
+                        <div class="post-preview">
+                            <div class="post-header-social">
+                                <div class="post-avatar">🏏</div>
+                                <div class="post-user">
+                                    <span class="post-username">IPL Scout AI</span>
+                                    <span class="post-handle">@IPLScoutAI</span>
+                                </div>
+                            </div>
+                            <div class="post-body-text" id="twitterText">
+                                <!-- Dynamic tweet injected here -->
+                            </div>
+                            <div class="post-metrics">
+                                <span>❤️ 2.4K</span>
+                                <span>🔄 892</span>
+                                <span>💬 341</span>
+                            </div>
+                        </div>
+                        <button class="generate-btn" id="generateTwitter">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                            </svg>
+                            Regenerate Post
+                        </button>
+                    </div>
+
+                    <!-- Instagram Post -->
+                    <div class="social-post" data-platform="instagram">
+                        <div class="post-preview">
+                            <div class="post-header-social">
+                                <div class="post-avatar">🏏</div>
+                                <div class="post-user">
+                                    <span class="post-username">IPL Scout AI</span>
+                                    <span class="post-handle">@iplscoutai</span>
+                                </div>
+                            </div>
+                            <div class="post-body-text" id="instaText">
+                                <!-- Dynamic insta injected here -->
+                            </div>
+                        </div>
+                        <button class="generate-btn" id="generateInsta">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                            </svg>
+                            Regenerate Post
+                        </button>
+                    </div>
+
+                    <!-- WhatsApp Post -->
+                    <div class="social-post" data-platform="whatsapp">
+                        <div class="post-preview">
+                            <div class="post-header-social" style="background: #075e54; color: white;">
+                                <div class="post-avatar">🏏</div>
+                                <div class="post-user">
+                                    <span class="post-username">IPL Boys Group 🏆</span>
+                                    <span class="post-handle">You, Rahul, Amit...</span>
+                                </div>
+                            </div>
+                            <div class="post-body-text" id="whatsappText" style="background: #e5ddd5; color: #111; padding: 12px; border-radius: 0 0 8px 8px;">
+                                <!-- Dynamic whatsapp injected here -->
+                            </div>
+                        </div>
+                        <button class="generate-btn" id="generateWhatsapp">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                            </svg>
+                            Regenerate Post
+                        </button>
+                    </div>
+                </div>
+
+                <button class="copy-btn" id="copyPostBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    Copy to Clipboard
+                </button>
+            </div>
+        </section>
+
+        <!-- Section 6: Fan Sentiment Gauge -->
+        <section id="sentiment" class="card card-sm">
+            <div class="card-header">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                    </svg>
+                    <h2>Fan Sentiment</h2>
+                </div>
+                <div class="sentiment-live">
+                    <span class="sentiment-count" id="tweetCount">24.8K</span> tweets analyzed
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="sentiment-gauge-master">
+                    <div class="gauge-ring">
+                        <svg viewBox="0 0 100 100" class="circular-gauge">
+                            <!-- SVG gradients -->
+                            <defs>
+                                <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#ef4444" id="gradStart" />
+                                    <stop offset="100%" stop-color="#3b82f6" id="gradEnd" />
+                                </linearGradient>
+                            </defs>
+                            <circle class="gauge-bg" cx="50" cy="50" r="42"></circle>
+                            <circle class="gauge-fill" id="sentimentFill" cx="50" cy="50" r="42" transform="rotate(-90 50 50)"></circle>
+                        </svg>
+                        <div class="gauge-center">
+                            <span class="gauge-score" id="sentimentScore">5.0</span>
+                            <span class="gauge-max">/10</span>
+                        </div>
+                    </div>
+                    <div class="gauge-status">
+                        <span class="status-label status-nervous" id="sentimentLabel">Nervous</span>
+                    </div>
+                </div>
+
+                <!-- Trending Topics -->
+                <div class="trending-section">
+                    <h3 class="section-subtitle">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                            <polyline points="17 6 23 6 23 12"/>
+                        </svg>
+                        Trending Now
+                    </h3>
+                    <div class="trending-tags" id="trendingTags">
+                        <div class="trend-tag trend-hot">
+                            <span class="trend-rank">#1</span>
+                            <span class="trend-name">#RohitSharma</span>
+                            <span class="trend-volume">12.3K</span>
+                        </div>
+                        <div class="trend-tag">
+                            <span class="trend-rank">#2</span>
+                            <span class="trend-name">#MIvCSK</span>
+                            <span class="trend-volume">9.8K</span>
+                        </div>
+                        <div class="trend-tag">
+                            <span class="trend-rank">#3</span>
+                            <span class="trend-name">#IPL2025</span>
+                            <span class="trend-volume">8.1K</span>
+                        </div>
+                        <div class="trend-tag">
+                            <span class="trend-rank">#4</span>
+                            <span class="trend-name">#Hitman</span>
+                            <span class="trend-volume">5.4K</span>
+                        </div>
+                        <div class="trend-tag">
+                            <span class="trend-rank">#5</span>
+                            <span class="trend-name">#WhistlePodu</span>
+                            <span class="trend-volume">4.2K</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sentiment Timeline Mini -->
+                <div class="sentiment-timeline">
+                    <h3 class="section-subtitle">Sentiment Over Time</h3>
+                    <canvas id="sentimentTimeline" width="400" height="100"></canvas>
+                </div>
+
+                <!-- Fan Reactions -->
+                <div class="fan-reactions">
+                    <h3 class="section-subtitle">Top Fan Reactions</h3>
+                    <div class="reaction-list" id="reactionList">
+                        <div class="reaction-item">
+                            <div class="reaction-avatar">🟦</div>
+                            <div class="reaction-content">
+                                <span class="reaction-user">@MIPaltan_Forever</span>
+                                <p>"ROHIT YOU ABSOLUTE LEGEND! 🐐🔥 This man was BORN for big chases!"</p>
+                                <span class="reaction-sentiment sentiment-positive">Positive 🟢</span>
+                            </div>
+                        </div>
+                        <div class="reaction-item">
+                            <div class="reaction-avatar">🟨</div>
+                            <div class="reaction-content">
+                                <span class="reaction-user">@CSKFanArmy</span>
+                                <p>"Why is Jadeja still bowling?! Bring Pathirana back NOW! 😤"</p>
+                                <span class="reaction-sentiment sentiment-negative">Frustrated 🔴</span>
+                            </div>
+                        </div>
+                        <div class="reaction-item">
+                            <div class="reaction-avatar">⬜</div>
+                            <div class="reaction-content">
+                                <span class="reaction-user">@CricketNerd_42</span>
+                                <p>"The win probability chart just did a 180. This is why T20 cricket is the greatest format. Pure drama! 📊"</p>
+                                <span class="reaction-sentiment sentiment-neutral">Neutral ⚪</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="dashboard-footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="footer-logo">IPL Scout AI</span>
+                <span class="footer-tagline">Powered by Advanced Cricket Intelligence</span>
+            </div>
+            <div class="footer-meta">
+                <span>Data refreshed every 5s</span>
+                <span class="footer-sep">•</span>
+                <span>Match #47 • IPL 2025</span>
+                <span class="footer-sep">•</span>
+                <span>Wankhede Stadium, Mumbai</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+    <script type="text/babel">
+        const { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceDot, CartesianGrid } = window.Recharts;
+
+        const CustomTooltip = ({ active, payload, label }) => {
+            if (active && payload && payload.length) {
+                return (
+                    <div className="custom-tooltip" style={{ backgroundColor: '#111827', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '10px' }}>
+                        <p className="label" style={{ margin: 0, color: 'rgba(255,255,255,0.7)', fontSize: '12px' }}>{`Over: ${label}`}</p>
+                        <p className="desc" style={{ margin: '4px 0 0', color: '#3b82f6', fontWeight: 'bold' }}>{`MI: ${payload[0].value}%`}</p>
+                        <p className="desc" style={{ margin: '4px 0 0', color: '#e84393', fontWeight: 'bold' }}>{`RR: ${payload[1].value}%`}</p>
+                    </div>
+                );
+            }
+            return null;
+        };
+
+        window.renderRechartsChart = (historyData, momentumPoints) => {
+            const container = document.getElementById('recharts-root');
+            if (!container) return;
+
+            if (!window.reactRoot) {
+                window.reactRoot = ReactDOM.createRoot(container);
+            }
+
+            const chart = (
+                <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={historyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <defs>
+                            <linearGradient id="colorMi" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                            </linearGradient>
+                            <linearGradient id="colorRr" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#e84393" stopOpacity={0.8}/>
+                                <stop offset="95%" stopColor="#e84393" stopOpacity={0}/>
+                            </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                        <XAxis dataKey="over" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+                        <YAxis domain={[0, 100]} stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+                        <Tooltip content={<CustomTooltip />} />
+                        <Area type="monotone" dataKey="mi" stroke="#3b82f6" fillOpacity={1} fill="url(#colorMi)" strokeWidth={3} isAnimationActive={true} animationDuration={500} />
+                        <Area type="monotone" dataKey="rr" stroke="#e84393" fillOpacity={1} fill="url(#colorRr)" strokeWidth={3} isAnimationActive={true} animationDuration={500} />
+                        
+                        {momentumPoints && momentumPoints.map((pt, i) => (
+                            <ReferenceDot key={i} x={pt.over} y={pt.mi} r={4} fill={pt.isWicket ? "#ef4444" : "#22c55e"} stroke="none" />
+                        ))}
+                    </AreaChart>
+                </ResponsiveContainer>
+            );
+
+            window.reactRoot.render(chart);
+        };
+    </script>
+</body>
+</html>

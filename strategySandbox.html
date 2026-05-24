@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Strategy Advisor Sandbox</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --primary: #3b82f6;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--bg-card);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h2 {
+            margin: 0;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            color: white;
+        }
+
+        button:active { transform: scale(0.95); }
+        button:hover { filter: brightness(1.2); }
+
+        .btn-wicket { background-color: var(--danger); }
+        .btn-boundary { background-color: var(--success); }
+        .btn-reset { background-color: #475569; }
+
+        .event-alert {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            min-height: 26px;
+            color: #cbd5e1;
+        }
+
+        /* Strategy Cards */
+        .strategy-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .rec-card {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1), transparent);
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+            opacity: 0;
+            transform: translateX(30px);
+            animation: slideInRight 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .rec-icon {
+            font-size: 1.5rem;
+            background: rgba(59, 130, 246, 0.2);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .rec-content {
+            flex-grow: 1;
+        }
+
+        .rec-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .rec-text {
+            font-size: 1rem;
+            line-height: 1.4;
+            color: var(--text-main);
+        }
+
+        .rec-data {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            color: #fbbf24;
+            font-weight: bold;
+        }
+
+        @keyframes slideInRight {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+            AI Strategy Advisor
+        </h2>
+    </div>
+
+    <div class="controls">
+        <button class="btn-wicket" onclick="triggerEvent('WICKET')">Trigger Wicket</button>
+        <button class="btn-boundary" onclick="triggerEvent('BOUNDARY')">Trigger Boundary</button>
+        <button class="btn-reset" onclick="triggerEvent('RESET')">Reset Board</button>
+    </div>
+
+    <div class="event-alert" id="eventAlert">Waiting for major match event...</div>
+
+    <div class="strategy-panel" id="strategyPanel">
+        <!-- Cards will be injected here -->
+    </div>
+</div>
+
+<script>
+    const strategyPanel = document.getElementById('strategyPanel');
+    const eventAlert = document.getElementById('eventAlert');
+
+    const WICKET_STRATEGIES = [
+        ["Target the new batter with short-pitched deliveries. <span class='rec-data'>72%</span> of early dismissals at Wankhede this season are from bouncers.", "🎯"],
+        ["Bring the slip fielder closer. The new batter's edge rate in the first 10 balls is <span class='rec-data'>18.4%</span>.", "👐"],
+        ["Maintain defensive fields for the set batter to force the new batter to take risks. Strike rotation probability drops to <span class='rec-data'>31%</span>.", "🛡️"],
+        ["Introduce left-arm spin immediately. The incoming right-hander averages only <span class='rec-data'>14.2</span> against slow left-arm orthodox.", "🌀"]
+    ];
+
+    const BOUNDARY_STRATEGIES = [
+        ["Push deep square leg back. The batter is targeting the leg side boundary <span class='rec-data'>65%</span> of the time against pace.", "🏏"],
+        ["Bowl wide outside off stump. Batter's strike rate drops from <span class='rec-data'>185</span> to <span class='rec-data'>112</span> when forced to reach.", "📉"],
+        ["Take pace off the ball. Slower deliveries have induced a false shot percentage of <span class='rec-data'>24%</span> in this phase of the game.", "🐢"],
+        ["Shift to a 6-3 off-side field. The batter has scored <span class='rec-data'>82%</span> of boundaries through covers and point.", "🗺️"]
+    ];
+
+    function getRandomStrategies(pool, count) {
+        const shuffled = [...pool].sort(() => 0.5 - Math.random());
+        return shuffled.slice(0, count);
+    }
+
+    function triggerEvent(type) {
+        strategyPanel.innerHTML = ''; // Clear panel
+
+        if (type === 'RESET') {
+            eventAlert.innerText = "Waiting for major match event...";
+            return;
+        }
+
+        if (type === 'WICKET') {
+            eventAlert.innerHTML = "<span style='color: #ef4444'>🚨 WICKET FALLS! Generating defensive strategies...</span>";
+            const strats = getRandomStrategies(WICKET_STRATEGIES, 3);
+            renderCards(strats);
+        } else if (type === 'BOUNDARY') {
+            eventAlert.innerHTML = "<span style='color: #22c55e'>🔥 BOUNDARY HIT! Generating containment strategies...</span>";
+            const strats = getRandomStrategies(BOUNDARY_STRATEGIES, 3);
+            renderCards(strats);
+        }
+    }
+
+    function renderCards(strategies) {
+        strategies.forEach((strat, index) => {
+            const delay = index * 0.15; // Staggered animation
+            const cardHTML = `
+                <div class="rec-card" style="animation-delay: ${delay}s">
+                    <div class="rec-icon">${strat[1]}</div>
+                    <div class="rec-content">
+                        <div class="rec-title">Tactical Move ${index + 1}</div>
+                        <div class="rec-text">${strat[0]}</div>
+                    </div>
+                </div>
+            `;
+            strategyPanel.insertAdjacentHTML('beforeend', cardHTML);
+        });
+    }
+</script>
+
+</body>
+</html>

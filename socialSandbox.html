@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media AI Generator Sandbox</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --primary: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --twitter: #1DA1F2;
+            --instagram: #E1306C;
+            --whatsapp: #25D366;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--bg-card);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            color: var(--primary);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .trigger-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            color: white;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+
+        .trigger-btn.danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .trigger-btn.success { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+        .trigger-btn:active { transform: scale(0.95); }
+        .trigger-btn:hover { filter: brightness(1.2); }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .social-card {
+            background-color: #0f172a;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            animation: fadeInUp 0.5s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .social-card:nth-child(2) { animation-delay: 0.15s; }
+        .social-card:nth-child(3) { animation-delay: 0.3s; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .icon-twitter { background-color: var(--twitter); }
+        .icon-instagram { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); }
+        .icon-whatsapp { background-color: var(--whatsapp); }
+
+        .post-content {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            flex-grow: 1;
+            white-space: pre-wrap;
+        }
+
+        .hashtags {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .copy-btn {
+            align-self: flex-end;
+            background-color: transparent;
+            color: var(--text-muted);
+            border: 1px solid #334155;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: white;
+            border-color: var(--text-main);
+        }
+
+        .copy-btn.copied {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>📱 Social Media AI Generator</h1>
+        <p style="color: var(--text-muted);">Simulate viral social media reactions for major match events</p>
+    </div>
+
+    <div class="controls">
+        <button class="trigger-btn success" onclick="generatePosts('BOUNDARY')">SIX / FOUR Hit</button>
+        <button class="trigger-btn danger" onclick="generatePosts('WICKET')">Wicket Falls</button>
+        <button class="trigger-btn" onclick="generatePosts('MILESTONE')">Player 50 / 100</button>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid">
+        <!-- Cards injected here -->
+        <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 40px 0;">
+            Waiting for an event to generate posts...
+        </div>
+    </div>
+</div>
+
+<script>
+    const CONTENT_DB = {
+        BOUNDARY: {
+            twitter: [
+                "ARE YOU KIDDING ME?! 🤯 The ball was just sent into orbit! Absolute cinema from the batter tonight! 🔥 LFG!!",
+                "STOP WHAT YOU ARE DOING AND WATCH THIS INNINGS! That shot was illegal! 🥵🚀",
+            ],
+            instagram: [
+                "Just pure ball striking! 🏏💥 You cannot teach timing like that. Rate that shot 1-10 in the comments below! 👇",
+                "When he's in this mood, there's no stopping him! Absolute fireworks on display tonight! ✨🔥"
+            ],
+            whatsapp: [
+                "Bhaiiii kya shot mara hai!! 🔥🔥 Match haath mein hai guys let's gooooo 🚀",
+                "Aree baap re baap, kya dhoya hai bowler ko! Aaj toh maza aagaya! 😂🕺"
+            ],
+            tags: "#IPL2025 #CricketTwitter #WhatAShot"
+        },
+        WICKET: {
+            twitter: [
+                "NOOOOO WAY 💔 Unbelievable catch! The silence in the stadium tells you everything you need to know. Game ON!",
+                "Massive breakthrough! 🚨 The bowler steps up exactly when the team needed him. We have a thriller on our hands folks! 🍿"
+            ],
+            instagram: [
+                "Heartbreak for the fans! 💔 The bowler strikes back with a crucial wicket. Which way is this match turning now? 🤔",
+                "TIMBERRRR! 🪵 The stumps go flying! What a delivery under pressure. This match is a rollercoaster! 🎢"
+            ],
+            whatsapp: [
+                "Gaya gaya gaya!! 😱 Bhai ab kya hoga match ka? Tension ho raha hai bahut 😰",
+                "Aila out! Bowler ne ekdum mast fasaaya. Match ghoom gaya bc! 🤯"
+            ],
+            tags: "#IPL2025 #Wicket #CricketFever"
+        },
+        MILESTONE: {
+            twitter: [
+                "TAKE A BOW! 👑 Absolutely phenomenal innings under pressure. Form is temporary, class is permanent! 🐐",
+                "This is why he's one of the greatest to ever do it! Masterclass in pacing an innings. 💯🔥"
+            ],
+            instagram: [
+                "A knock for the ages! 👑 Raise that bat high, you deserve every bit of this applause. Legend! 🌟",
+                "Defining greatness out in the middle! The fans are witnessing history tonight! 📸👏"
+            ],
+            whatsapp: [
+                "Kya khela hai aaj bhai ne! Pura paisa vasool innings! 😍👑 Party hogi aaj raat!",
+                "Ek hi toh dil hai, kitni baar jeetega bhai! ❤️ The real GOAT!"
+            ],
+            tags: "#IPL2025 #Masterclass #CricketLegend"
+        }
+    };
+
+    function getRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generatePosts(event) {
+        const grid = document.getElementById('cardsGrid');
+        grid.innerHTML = ''; // Clear existing
+
+        const data = CONTENT_DB[event];
+
+        const platforms = [
+            { name: 'Twitter', iconClass: 'icon-twitter', iconLetter: 'X', content: getRandom(data.twitter) },
+            { name: 'Instagram', iconClass: 'icon-instagram', iconLetter: 'IG', content: getRandom(data.instagram) },
+            { name: 'WhatsApp', iconClass: 'icon-whatsapp', iconLetter: 'W', content: getRandom(data.whatsapp) }
+        ];
+
+        platforms.forEach((p, index) => {
+            // Need a unique ID for the text to copy
+            const textId = `post-text-${index}`;
+            const fullText = `${p.content}\n\n${data.tags}`;
+
+            const card = `
+                <div class="social-card">
+                    <div class="card-header">
+                        <div class="icon ${p.iconClass}">${p.iconLetter}</div>
+                        ${p.name}
+                    </div>
+                    <div class="post-content" id="${textId}">
+                        ${p.content}<br><br>
+                        <span class="hashtags">${data.tags}</span>
+                    </div>
+                    <button class="copy-btn" onclick="copyText('${textId}', this)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        Copy
+                    </button>
+                </div>
+            `;
+            grid.insertAdjacentHTML('beforeend', card);
+        });
+    }
+
+    function copyText(elementId, btn) {
+        const text = document.getElementById(elementId).innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const originalHTML = btn.innerHTML;
+            btn.classList.add('copied');
+            btn.innerHTML = `
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                Copied!
+            `;
+            setTimeout(() => {
+                btn.classList.remove('copied');
+                btn.innerHTML = originalHTML;
+            }, 2000);
+        });
+    }
+</script>
+
+</body>
+</html>

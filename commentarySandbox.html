@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Commentary Generator</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --primary: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--bg-card);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            margin-top: 0;
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        .persona-switcher {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .persona-btn {
+            flex: 1;
+            padding: 10px;
+            background-color: #334155;
+            border: 2px solid transparent;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .persona-btn.active {
+            background-color: rgba(59, 130, 246, 0.2);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .output-panel {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid #334155;
+            padding: 20px;
+            border-radius: 12px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        .badge {
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            background-color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏏 AI Commentary Engine</h1>
+
+    <div style="display: flex; gap: 10px;">
+        <div class="input-group" style="flex: 1;">
+            <label>Event</label>
+            <select id="eventInput" onchange="generate()">
+                <option value="SIX">SIX</option>
+                <option value="FOUR">FOUR</option>
+                <option value="WICKET">WICKET</option>
+                <option value="DOT">DOT BALL</option>
+            </select>
+        </div>
+        <div class="input-group" style="flex: 1;">
+            <label>Score</label>
+            <input type="text" id="scoreInput" value="150/2" oninput="generate()">
+        </div>
+        <div class="input-group" style="flex: 1;">
+            <label>Over</label>
+            <input type="text" id="overInput" value="16.4" oninput="generate()">
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+        <div class="input-group" style="flex: 1;">
+            <label>Batter</label>
+            <input type="text" id="batterInput" value="Rohit Sharma" oninput="generate()">
+        </div>
+        <div class="input-group" style="flex: 1;">
+            <label>Bowler</label>
+            <input type="text" id="bowlerInput" value="Trent Boult" oninput="generate()">
+        </div>
+    </div>
+
+    <div class="persona-switcher">
+        <button class="persona-btn active" onclick="setPersona('harsha', this)">Harsha Style</button>
+        <button class="persona-btn" onclick="setPersona('twitter', this)">Twitter Fan</button>
+        <button class="persona-btn" onclick="setPersona('mumbai', this)">Mumbai Local</button>
+    </div>
+
+    <div class="output-panel">
+        <div class="badge" id="outputBadge">Harsha Style</div>
+        <div id="outputText">Adjust the inputs above to generate commentary!</div>
+    </div>
+</div>
+
+<script>
+    let currentPersona = 'harsha';
+
+    function setPersona(persona, btn) {
+        currentPersona = persona;
+        document.querySelectorAll('.persona-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        const badges = {
+            harsha: 'Harsha Style',
+            twitter: 'Twitter Fan',
+            mumbai: 'Mumbai Local'
+        };
+        document.getElementById('outputBadge').innerText = badges[persona];
+        generate();
+    }
+
+    const templates = {
+        harsha: {
+            SIX: (d) => `Oh, that is magnificent from ${d.batter}! ${d.bowler} misses his length slightly in the ${d.over} over, and it's sent sailing into the stands. The score moves to ${d.score}. Pure timing, pure class.`,
+            FOUR: (d) => `Caressed through the gap! ${d.batter} uses the pace of ${d.bowler} perfectly. You don't need power when you have timing like that. Crucial boundary at ${d.score}.`,
+            WICKET: (d) => `Edged and taken! ${d.bowler} strikes exactly when needed! ${d.batter} looks disappointed. A massive moment in this match as the score stays at ${d.score}.`,
+            DOT: (d) => `Well bowled. ${d.bowler} hits the deck hard, giving ${d.batter} no room to work with in the ${d.over} over. Excellent cricket all around.`
+        },
+        twitter: {
+            SIX: (d) => `OMGGGG!! 🤯 WHAT A MONSTER HIT BY ${d.batter.toUpperCase()}! 🚀 Put that ball in orbit! ${d.bowler} is getting cooked rn 🔥 Score: ${d.score} LFG!! #CricketTwitter`,
+            FOUR: (d) => `Shottttt! 🥵 ${d.batter} cooking ${d.bowler} right now! Pure timing! We are so winning this match at ${d.score}! 💪🏏 #IPL`,
+            WICKET: (d) => `NOOOOO WAY 💔💔 ${d.batter} is gone!! Unbelievable scenes from ${d.bowler}! I'm turning off the TV. Score is ${d.score}... pain. 😭`,
+            DOT: (d) => `Bro ${d.batter} wtf are you doing?? 💀 Stop playing test match! We need runs! ${d.bowler} owns him 😭 Over: ${d.over}`
+        },
+        mumbai: {
+            SIX: (d) => `Aree bhaaaaaaai!! Kya shot maara hai ${d.batter} ne! 🔥 Ekdum stadium ke bahar! ${d.bowler} ki public mein izzat nikaal di bhai! Score dekho ${d.score} kadak!! 🚀`,
+            FOUR: (d) => `Bhai kya timing hai kasam se! 😍 ${d.batter} ne mast gap mein dhakela. ${d.bowler} dekhta reh gaya. Ekdum raapchik boundary!`,
+            WICKET: (d) => `Ailaa out!! 😱 Gaanv basaa nahi lutere pehle aagaye. ${d.batter} bhai kya kar raha tha? ${d.bowler} ne mast fasaaya. Score ${d.score} pe aake lafda ho gaya.`,
+            DOT: (d) => `Aree bhau bat toh ghumaa! 😤 ${d.batter} local train mein seat dhund raha hai kya? ${d.bowler} ne ekdum tight daala hai.`
+        }
+    };
+
+    function generate() {
+        const data = {
+            event: document.getElementById('eventInput').value,
+            score: document.getElementById('scoreInput').value,
+            over: document.getElementById('overInput').value,
+            batter: document.getElementById('batterInput').value,
+            bowler: document.getElementById('bowlerInput').value
+        };
+
+        const templateFunc = templates[currentPersona][data.event];
+        const output = templateFunc ? templateFunc(data) : 'No commentary generated.';
+        
+        document.getElementById('outputText').innerHTML = `<em>"${output}"</em>`;
+    }
+
+    // Initial generation
+    generate();
+</script>
+
+</body>
+</html>

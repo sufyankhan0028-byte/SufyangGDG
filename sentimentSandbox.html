@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fan Sentiment Radar Sandbox</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --primary: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --success: #22c55e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--bg-card);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.6rem;
+        }
+
+        /* Gauge Styles */
+        .sentiment-gauge-master {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .gauge-ring {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .circular-gauge {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            transform: rotate(-90deg); /* Start from top */
+        }
+
+        .gauge-bg {
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 12;
+        }
+
+        .gauge-fill {
+            stroke: url(#gaugeGradient);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 502; /* 2 * pi * 80 */
+            stroke-dashoffset: 251; /* Default to 5.0 (50%) */
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .gauge-center {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-score {
+            font-family: monospace;
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1;
+            transition: color 0.3s ease;
+        }
+
+        .gauge-max {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .status-label {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .status-panic {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+        }
+
+        .status-nervous {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
+        }
+
+        .status-confident {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .status-dominating {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.3);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            color: white;
+            flex: 1;
+        }
+
+        .btn-wicket { background-color: var(--danger); }
+        .btn-six { background-color: var(--success); }
+        .btn-four { background-color: var(--info); }
+        .btn-reset { background-color: #475569; }
+
+        button:active { transform: scale(0.95); }
+        button:hover { filter: brightness(1.2); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>📊 Live Fan Sentiment Radar</h1>
+        <p style="color: var(--text-muted); margin-top: 5px;">Trigger events to see how fans react</p>
+    </div>
+
+    <div class="sentiment-gauge-master">
+        <div class="gauge-ring">
+            <svg viewBox="0 0 200 200" class="circular-gauge">
+                <defs>
+                    <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#ef4444" id="gradStart" />
+                        <stop offset="50%" stop-color="#3b82f6" />
+                        <stop offset="100%" stop-color="#22c55e" id="gradEnd" />
+                    </linearGradient>
+                </defs>
+                <!-- R = 80, Circumference = 2 * PI * 80 = ~502.6 -->
+                <circle class="gauge-bg" cx="100" cy="100" r="80"></circle>
+                <circle class="gauge-fill" id="sentimentFill" cx="100" cy="100" r="80"></circle>
+            </svg>
+            <div class="gauge-center">
+                <span class="gauge-score" id="sentimentScore">5.0</span>
+                <span class="gauge-max">/ 10</span>
+            </div>
+        </div>
+        <div class="gauge-status">
+            <span class="status-label status-nervous" id="sentimentLabel">Nervous</span>
+        </div>
+    </div>
+
+    <div class="controls" style="margin-bottom: 10px;">
+        <button class="btn-wicket" onclick="updateSentiment(-2.5)">Trigger Wicket (-2.5)</button>
+        <button class="btn-four" onclick="updateSentiment(1.0)">Trigger Four (+1.0)</button>
+        <button class="btn-six" onclick="updateSentiment(2.0)">Trigger Six (+2.0)</button>
+    </div>
+    
+    <div class="controls">
+        <button class="btn-reset" onclick="resetSentiment()">Reset to 5.0</button>
+    </div>
+</div>
+
+<script>
+    let currentScore = 5.0;
+    const MAX_DASHARRAY = 502.65; // 2 * pi * 80
+
+    function updateSentiment(change) {
+        currentScore = currentScore + change;
+        
+        // Clamp between 1.0 and 10.0
+        if (currentScore < 1.0) currentScore = 1.0;
+        if (currentScore > 10.0) currentScore = 10.0;
+        
+        renderGauge();
+    }
+
+    function resetSentiment() {
+        currentScore = 5.0;
+        renderGauge();
+    }
+
+    function renderGauge() {
+        // Update number
+        const scoreEl = document.getElementById('sentimentScore');
+        scoreEl.textContent = currentScore.toFixed(1);
+
+        // Update Gauge Fill (Offset 0 is 100%, Offset 502.65 is 0%)
+        const fillEl = document.getElementById('sentimentFill');
+        const percentage = currentScore / 10;
+        const offset = MAX_DASHARRAY - (percentage * MAX_DASHARRAY);
+        fillEl.style.strokeDashoffset = offset;
+
+        // Update Label
+        const labelEl = document.getElementById('sentimentLabel');
+        labelEl.className = 'status-label'; // Reset classes
+
+        if (currentScore < 4.0) {
+            labelEl.textContent = 'Panic';
+            labelEl.classList.add('status-panic');
+            scoreEl.style.color = 'var(--danger)';
+        } else if (currentScore < 6.0) {
+            labelEl.textContent = 'Nervous';
+            labelEl.classList.add('status-nervous');
+            scoreEl.style.color = 'var(--warning)';
+        } else if (currentScore < 8.5) {
+            labelEl.textContent = 'Confident';
+            labelEl.classList.add('status-confident');
+            scoreEl.style.color = 'var(--info)';
+        } else {
+            labelEl.textContent = 'Dominating';
+            labelEl.classList.add('status-dominating');
+            scoreEl.style.color = 'var(--success)';
+        }
+    }
+
+    // Initialize
+    renderGauge();
+</script>
+
+</body>
+</html>
